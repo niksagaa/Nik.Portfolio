@@ -18,7 +18,7 @@ import {
   getExperienceFromDB,
   getProjectInfoFromDB,
 } from '@/services/publicdata/personalinfo';
-import { comment, getApprovedComments } from '@/services/publicdata/testimonials';
+import { addNewcomment, getApprovedComments } from '@/services/publicdata/testimonials';
 
 const DEFAULT_CV_DATA: CVData = {
   fullName: 'Dominic M. Saga',
@@ -102,15 +102,10 @@ export default function PublicPortfolio() {
     []
   );
 
-  // Sync saved theme and sidebar state right after hydration
   useEffect(() => {
-    try {
-      const savedTheme = window.localStorage.getItem('portfolio_theme');
-      if (savedTheme !== null) {
-        setIsDarkMode(Boolean(JSON.parse(savedTheme)));
-      }
-    } catch {
-      // Ignore storage read errors
+    const savedTheme = window.localStorage.getItem('portfolio_theme');
+    if (savedTheme !== null) {
+      setIsDarkMode(Boolean(JSON.parse(savedTheme)));
     }
 
     try {
@@ -119,7 +114,7 @@ export default function PublicPortfolio() {
         setSidebarCollapsed(Boolean(JSON.parse(savedSidebar)));
       }
     } catch {
-      // Ignore storage read errors
+
     }
 
     setPrefsLoaded(true);
@@ -130,7 +125,7 @@ export default function PublicPortfolio() {
     try {
       window.localStorage.setItem('portfolio_theme', JSON.stringify(isDarkMode));
     } catch {
-      // Ignore storage write errors
+
     }
   }, [isDarkMode, prefsLoaded]);
 
@@ -139,7 +134,7 @@ export default function PublicPortfolio() {
     try {
       window.localStorage.setItem('sidebar_collapsed', JSON.stringify(sidebarCollapsed));
     } catch {
-      // Ignore storage write errors
+
     }
   }, [sidebarCollapsed, prefsLoaded]);
 
@@ -168,7 +163,7 @@ export default function PublicPortfolio() {
         }
       }
     } catch {
-      // Ignore malformed cache
+
     }
   }, []);
 
@@ -215,7 +210,7 @@ export default function PublicPortfolio() {
           try {
             window.localStorage.setItem('app_skills', JSON.stringify(fetchedSkills));
           } catch {
-            // Ignore storage quota errors
+            
           }
         }
 
@@ -224,7 +219,7 @@ export default function PublicPortfolio() {
           try {
             window.localStorage.setItem('app_projects', JSON.stringify(fetchedProjects));
           } catch {
-            // Ignore storage quota errors
+
           }
         }
 
@@ -233,7 +228,7 @@ export default function PublicPortfolio() {
           try {
             window.localStorage.setItem('app_testimonials', JSON.stringify(fetchedTestimonials));
           } catch {
-            // Ignore storage quota errors
+
           }
         }
       } catch (error: any) {
@@ -297,13 +292,13 @@ export default function PublicPortfolio() {
     };
 
     try {
-      await comment(newEntry);
+      await addNewcomment(newEntry);
       const updated = [newEntry, ...testimonials];
       setTestimonials(updated);
       try {
         window.localStorage.setItem('app_testimonials', JSON.stringify(updated));
       } catch {
-        // Ignore storage quota errors
+
       }
       setNewName('');
       setNewRole('');
@@ -321,11 +316,9 @@ export default function PublicPortfolio() {
 
   return (
     <div
-      className={`min-h-screen relative ${
-        isDarkMode ? 'bg-black text-white' : 'bg-white text-black'
-      }`}
+      className={`min-h-screen relative ${isDarkMode ? 'bg-black text-white' : 'bg-white text-black'
+        }`}
     >
-      {/* Prevent sidebar/layout CSS transitions until the user explicitly toggles the sidebar */}
       {!userToggledSidebar && (
         <style>{`
           [data-sidebar-locked="true"],
@@ -345,9 +338,8 @@ export default function PublicPortfolio() {
 
       {/* MOBILE TOP BAR */}
       <header
-        className={`lg:hidden fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md flex items-center justify-between px-4 py-3 ${
-          isDarkMode ? 'bg-black/80 border-[#222222]' : 'bg-white/80 border-gray-200'
-        }`}
+        className={`lg:hidden fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md flex items-center justify-between px-4 py-3 ${isDarkMode ? 'bg-black/80 border-[#222222]' : 'bg-white/80 border-gray-200'
+          }`}
       >
         <div className="flex items-center gap-3 group cursor-pointer select-none">
           <div className="relative w-9 h-9 rounded-full overflow-hidden border border-gray-200 dark:border-[#333333] shadow-xs">
@@ -370,11 +362,10 @@ export default function PublicPortfolio() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsDarkMode(!isDarkMode)}
-            className={`p-2.5 rounded-xl border transition flex items-center justify-center ${
-              isDarkMode
+            className={`p-2.5 rounded-xl border transition flex items-center justify-center ${isDarkMode
                 ? 'border-[#222222] text-yellow-400 hover:bg-white/5'
                 : 'border-gray-200 text-gray-700 hover:bg-gray-100'
-            }`}
+              }`}
             title="Toggle Theme"
           >
             {isDarkMode ? (
@@ -385,9 +376,8 @@ export default function PublicPortfolio() {
           </button>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className={`p-2 rounded-lg transition ${
-              isDarkMode ? 'bg-[#222222] text-white' : 'bg-gray-200 text-black'
-            }`}
+            className={`p-2 rounded-lg transition ${isDarkMode ? 'bg-[#222222] text-white' : 'bg-gray-200 text-black'
+              }`}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -397,68 +387,60 @@ export default function PublicPortfolio() {
       {/* MOBILE DROPDOWN MENU */}
       {mobileMenuOpen && (
         <div
-          className={`lg:hidden fixed inset-x-0 top-14.25 z-40 border-b p-4 space-y-2 shadow-2xl ${
-            isDarkMode ? 'bg-[#121212] border-[#222222]' : 'bg-gray-100 border-gray-200'
-          }`}
+          className={`lg:hidden fixed inset-x-0 top-14.25 z-40 border-b p-4 space-y-2 shadow-2xl ${isDarkMode ? 'bg-[#121212] border-[#222222]' : 'bg-gray-100 border-gray-200'
+            }`}
         >
           <a
             href="#about"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
-              isDarkMode ? 'text-gray-300' : 'text-gray-700'
-            }`}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'
+              }`}
           >
             About
           </a>
           <a
             href="#projects"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
-              isDarkMode ? 'text-gray-300' : 'text-gray-700'
-            }`}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'
+              }`}
           >
             Projects
           </a>
           <a
             href="#skills"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
-              isDarkMode ? 'text-gray-300' : 'text-gray-700'
-            }`}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'
+              }`}
           >
             Tech Stack
           </a>
           <a
             href="#cv"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
-              isDarkMode ? 'text-gray-300' : 'text-gray-700'
-            }`}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'
+              }`}
           >
             CV Inspector
           </a>
           <a
             href="#testimonials"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
-              isDarkMode ? 'text-gray-300' : 'text-gray-700'
-            }`}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'
+              }`}
           >
             Testimonials
           </a>
           <a
             href="#contact"
             onClick={() => setMobileMenuOpen(false)}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
-              isDarkMode ? 'text-gray-300' : 'text-gray-700'
-            }`}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'
+              }`}
           >
             Contact
           </a>
         </div>
       )}
 
-      {/* FLOATING PUBLIC SIDEBAR (rendered once preferences are synced so it never snaps from open to closed) */}
       {prefsLoaded && (
         <div
           data-sidebar-locked={!userToggledSidebar ? 'true' : 'false'}
@@ -478,9 +460,8 @@ export default function PublicPortfolio() {
       {/* MAIN CONTAINER */}
       <main
         data-sidebar-locked={!userToggledSidebar ? 'true' : 'false'}
-        className={`min-h-screen overflow-y-auto p-4 sm:p-8 pt-20 lg:pt-8 pl-6 flex justify-center ${
-          userToggledSidebar ? 'transition-[padding] duration-300 ease-out' : ''
-        } ${sidebarCollapsed ? 'lg:pl-24' : 'lg:pl-72'}`}
+        className={`min-h-screen overflow-y-auto p-4 sm:p-8 pt-20 lg:pt-8 pl-6 flex justify-center ${userToggledSidebar ? 'transition-[padding] duration-300 ease-out' : ''
+          } ${sidebarCollapsed ? 'lg:pl-24' : 'lg:pl-72'}`}
       >
         {!isReady ? (
           <PortfolioLoadingState isDarkMode={isDarkMode} />
@@ -517,9 +498,8 @@ export default function PublicPortfolio() {
             <ContactSection isDarkMode={isDarkMode} showToast={showToast} />
 
             <footer
-              className={`py-8 border-t text-center text-xs ${
-                isDarkMode ? 'border-[#222222] text-gray-500' : 'border-gray-200 text-gray-500'
-              }`}
+              className={`py-8 border-t text-center text-xs ${isDarkMode ? 'border-[#222222] text-gray-500' : 'border-gray-200 text-gray-500'
+                }`}
             >
               <p
                 className="cursor-pointer select-none hover:opacity-80"

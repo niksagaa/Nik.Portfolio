@@ -92,7 +92,7 @@ export default function AdminStudio() {
         <div className="flex items-center gap-3 group cursor-pointer select-none">
           <div className="relative w-9 h-9 rounded-full overflow-hidden border border-gray-200 dark:border-[#333333] shadow-xs">
             <img
-              src="/path-to-your-image.jpg"
+              src="/TFVC0547.JPG?v=2"
               alt="Profile"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
