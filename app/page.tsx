@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { ExtendedProject, Skill, CVData, Testimonial } from '@/types';
 import { CheckCircle, Menu, X, Sun, Moon } from 'lucide-react';
@@ -16,123 +16,244 @@ import {
   getSkills,
   getEducationFromDB,
   getExperienceFromDB,
-  getProjectInfoFromDB
+  getProjectInfoFromDB,
 } from '@/services/publicdata/personalinfo';
-import {
-  comment,
-  getApprovedComments
-} from '@/services/publicdata/testimonials'
+import { comment, getApprovedComments } from '@/services/publicdata/testimonials';
+
+const DEFAULT_CV_DATA: CVData = {
+  fullName: 'Dominic M. Saga',
+  title: 'Jr Website Developer',
+  email: '',
+  phone: '',
+  summary:
+    'IT graduate with Honorable Mention building practical full-stack web applications and workflow automation tools with React, TypeScript, Tailwind CSS, Node.js, Python, and SQL.',
+  githubUrl: '',
+  linkedinUrl: '',
+  experience: [],
+  education: [],
+};
+
+function PortfolioLoadingState({ isDarkMode }: { isDarkMode: boolean }) {
+  const skeletonSurface = isDarkMode ? 'bg-[#141414]' : 'bg-neutral-100';
+  const skeletonBorder = isDarkMode ? 'border-[#242424]' : 'border-neutral-200';
+
+  return (
+    <div className="w-full max-w-5xl space-y-12 py-4 animate-pulse">
+      <div className={`p-6 sm:p-8 rounded-2xl border ${skeletonSurface} ${skeletonBorder} space-y-4`}>
+        <div className="h-4 w-32 rounded bg-[#59B292]/25" />
+        <div className={`h-8 w-64 sm:w-80 rounded-lg ${isDarkMode ? 'bg-[#222222]' : 'bg-neutral-200'}`} />
+        <div className={`h-4 w-full max-w-2xl rounded ${isDarkMode ? 'bg-[#1e1e1e]' : 'bg-neutral-200'}`} />
+        <div className={`h-4 w-4/5 max-w-xl rounded ${isDarkMode ? 'bg-[#1e1e1e]' : 'bg-neutral-200'}`} />
+        <div className="flex gap-3 pt-2">
+          <div className="h-10 w-32 rounded-xl bg-[#59B292]/25" />
+          <div className={`h-10 w-28 rounded-xl ${isDarkMode ? 'bg-[#222222]' : 'bg-neutral-200'}`} />
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <div className={`h-6 w-44 rounded-md ${isDarkMode ? 'bg-[#222222]' : 'bg-neutral-200'}`} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className={`h-52 rounded-2xl border ${skeletonSurface} ${skeletonBorder}`} />
+          <div className={`h-52 rounded-2xl border ${skeletonSurface} ${skeletonBorder}`} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className={`h-40 rounded-2xl border ${skeletonSurface} ${skeletonBorder}`} />
+        <div className={`h-40 rounded-2xl border ${skeletonSurface} ${skeletonBorder}`} />
+      </div>
+    </div>
+  );
+}
 
 export default function PublicPortfolio() {
   const router = useRouter();
-  const [mounted, setMounted] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>('about');
   const [toast, setToast] = useState<string | null>(null);
 
+  const [isDataLoading, setIsDataLoading] = useState<boolean>(true);
   const [projects, setProjects] = useState<ExtendedProject[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
-
-  const [cvData, setCvData] = useState<CVData | null>(null);
-
+  const [cvData, setCvData] = useState<CVData>(DEFAULT_CV_DATA);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+
   const [newName, setNewName] = useState('');
   const [newRole, setNewRole] = useState('');
   const [newMessage, setNewMessage] = useState('');
   const [newRating, setNewRating] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
 
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const savedTheme = localStorage.getItem('portfolio_theme');
+  // Keep server & first client pass identical to avoid hydration errors
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [prefsLoaded, setPrefsLoaded] = useState<boolean>(false);
+  const [userToggledSidebar, setUserToggledSidebar] = useState<boolean>(false);
+
+  const handleToggleSidebar = useCallback(
+    (nextState?: boolean | ((prev: boolean) => boolean)) => {
+      setUserToggledSidebar(true);
+      setSidebarCollapsed((prev) => {
+        if (typeof nextState === 'function') return nextState(prev);
+        if (typeof nextState === 'boolean') return nextState;
+        return !prev;
+      });
+    },
+    []
+  );
+
+  // Sync saved theme and sidebar state right after hydration
+  useEffect(() => {
+    try {
+      const savedTheme = window.localStorage.getItem('portfolio_theme');
       if (savedTheme !== null) {
-        return JSON.parse(savedTheme);
+        setIsDarkMode(Boolean(JSON.parse(savedTheme)));
       }
+    } catch {
+      // Ignore storage read errors
     }
-    return true;
-  });
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('portfolio_theme', JSON.stringify(isDarkMode));
-    }
-  }, [isDarkMode]);
-
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('sidebar_collapsed');
-      if (saved !== null) {
-        return JSON.parse(saved);
+    try {
+      const savedSidebar = window.localStorage.getItem('sidebar_collapsed');
+      if (savedSidebar !== null) {
+        setSidebarCollapsed(Boolean(JSON.parse(savedSidebar)));
       }
+    } catch {
+      // Ignore storage read errors
     }
-    return false;
-  });
+
+    setPrefsLoaded(true);
+  }, []);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('sidebar_collapsed', JSON.stringify(sidebarCollapsed));
+    if (!prefsLoaded) return;
+    try {
+      window.localStorage.setItem('portfolio_theme', JSON.stringify(isDarkMode));
+    } catch {
+      // Ignore storage write errors
     }
-  }, [sidebarCollapsed]);
+  }, [isDarkMode, prefsLoaded]);
 
   useEffect(() => {
-    setMounted(true);
+    if (!prefsLoaded) return;
+    try {
+      window.localStorage.setItem('sidebar_collapsed', JSON.stringify(sidebarCollapsed));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [sidebarCollapsed, prefsLoaded]);
+
+  const loadCachedFallback = useCallback(() => {
+    try {
+      const savedProj = window.localStorage.getItem('app_projects');
+      const savedSkills = window.localStorage.getItem('app_skills');
+      const savedTestimonials = window.localStorage.getItem('app_testimonials');
+
+      if (savedProj) {
+        const parsedProj = JSON.parse(savedProj);
+        if (Array.isArray(parsedProj) && parsedProj.length > 0) {
+          setProjects(parsedProj);
+        }
+      }
+      if (savedSkills) {
+        const parsedSkills = JSON.parse(savedSkills);
+        if (Array.isArray(parsedSkills) && parsedSkills.length > 0) {
+          setSkills(parsedSkills);
+        }
+      }
+      if (savedTestimonials) {
+        const parsedTestimonials = JSON.parse(savedTestimonials);
+        if (Array.isArray(parsedTestimonials) && parsedTestimonials.length > 0) {
+          setTestimonials(parsedTestimonials);
+        }
+      }
+    } catch {
+      // Ignore malformed cache
+    }
+  }, []);
+
+  useEffect(() => {
+    let isCancelled = false;
+    loadCachedFallback();
 
     async function loadPortfolioData() {
       try {
-        const profile = await getProfileFromDB();
+        const [
+          profile,
+          experienceList,
+          educationList,
+          fetchedSkills,
+          fetchedProjects,
+          fetchedTestimonials,
+        ] = await Promise.all([
+          getProfileFromDB(),
+          getExperienceFromDB(),
+          getEducationFromDB(),
+          getSkills(),
+          getProjectInfoFromDB(),
+          getApprovedComments(),
+        ]);
+
+        if (isCancelled) return;
+
         if (profile) {
           setCvData({
-            fullName: profile.full_name || '',
-            title: profile.job_title || '',
+            fullName: profile.full_name || DEFAULT_CV_DATA.fullName,
+            title: profile.job_title || DEFAULT_CV_DATA.title,
             email: profile.email || '',
             phone: profile.phone || '',
-            summary: profile.bio || '',
+            summary: profile.bio || DEFAULT_CV_DATA.summary,
             githubUrl: profile.github_url || '',
             linkedinUrl: profile.linkedin_url || '',
-            experience: await getExperienceFromDB() || [],
-            education: await getEducationFromDB() || []
+            experience: experienceList || [],
+            education: educationList || [],
           });
         }
 
-        const fetchedSkills = await getSkills();
         if (fetchedSkills && fetchedSkills.length > 0) {
           setSkills(fetchedSkills);
-        }
-
-        const fetchedProjects = await getProjectInfoFromDB();
-        if (fetchedProjects && fetchedProjects.length > 0) {
-          setProjects(fetchedProjects);
-        }
-
-        const fetchedTestimonials = await getApprovedComments();
-        if (fetchedTestimonials && fetchedTestimonials.length > 0) {
-          setTestimonials(fetchedTestimonials);
-        } else {
-          const savedTestimonials = localStorage.getItem('app_testimonials');
-          if (savedTestimonials) {
-            setTestimonials(JSON.parse(savedTestimonials));
+          try {
+            window.localStorage.setItem('app_skills', JSON.stringify(fetchedSkills));
+          } catch {
+            // Ignore storage quota errors
           }
         }
 
+        if (fetchedProjects && fetchedProjects.length > 0) {
+          setProjects(fetchedProjects);
+          try {
+            window.localStorage.setItem('app_projects', JSON.stringify(fetchedProjects));
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
+
+        if (fetchedTestimonials && fetchedTestimonials.length > 0) {
+          setTestimonials(fetchedTestimonials);
+          try {
+            window.localStorage.setItem('app_testimonials', JSON.stringify(fetchedTestimonials));
+          } catch {
+            // Ignore storage quota errors
+          }
+        }
       } catch (error: any) {
-        console.error("Error loading portfolio data from DB:", error?.message || error);
-        const savedProj = localStorage.getItem('app_projects');
-        const savedSkills = localStorage.getItem('app_skills');
-        const savedTestimonials = localStorage.getItem('app_testimonials');
-        if (savedProj) setProjects(JSON.parse(savedProj));
-        if (savedSkills) setSkills(JSON.parse(savedSkills));
-        if (savedTestimonials) setTestimonials(JSON.parse(savedTestimonials));
+        if (!isCancelled) {
+          console.error('Error loading portfolio data from DB:', error?.message || error);
+          loadCachedFallback();
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsDataLoading(false);
+        }
       }
     }
 
     loadPortfolioData();
-  }, []);
 
-  useEffect(() => {
-    if (mounted) {
-      localStorage.setItem('app_testimonials', JSON.stringify(testimonials));
-    }
-  }, [testimonials, mounted]);
+    return () => {
+      isCancelled = true;
+    };
+  }, [loadCachedFallback]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -156,7 +277,7 @@ export default function PublicPortfolio() {
   const copyEmailToClipboard = () => {
     if (cvData?.email) {
       navigator.clipboard.writeText(cvData.email);
-      showToast("Email address copied to clipboard!");
+      showToast('Email address copied to clipboard!');
     }
   };
 
@@ -167,33 +288,54 @@ export default function PublicPortfolio() {
     const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     const newEntry: Testimonial = {
-      id: "t_" + Date.now(),
+      id: 't_' + Date.now(),
       name: newName,
-      role: newRole || "Client / Colleague",
+      role: newRole || 'Client / Colleague',
       message: newMessage,
       rating: newRating,
-      date: formattedDate
+      date: formattedDate,
     };
+
     try {
       await comment(newEntry);
-      setTestimonials([newEntry, ...testimonials]);
+      const updated = [newEntry, ...testimonials];
+      setTestimonials(updated);
+      try {
+        window.localStorage.setItem('app_testimonials', JSON.stringify(updated));
+      } catch {
+        // Ignore storage quota errors
+      }
       setNewName('');
       setNewRole('');
       setNewMessage('');
       setNewRating(5);
-      showToast("Testimonial submitted successfully!");
+      showToast('Testimonial submitted successfully!');
     } catch (error: any) {
-      console.error("Error submitting testimonial:", error);
-      showToast("Failed to submit testimonial.");
+      console.error('Error submitting testimonial:', error);
+      showToast('Failed to submit testimonial.');
     }
   };
 
-  const currentYear = mounted ? new Date().getFullYear() : 2026;
-
-  if (!mounted || !cvData) return null;
+  const currentYear = new Date().getFullYear();
+  const isReady = prefsLoaded && !isDataLoading;
 
   return (
-    <div className={`min-h-screen relative transition-colors duration-400 ${isDarkMode ? 'bg-black text-white' : 'bg-white text-black'}`}>
+    <div
+      className={`min-h-screen relative ${
+        isDarkMode ? 'bg-black text-white' : 'bg-white text-black'
+      }`}
+    >
+      {/* Prevent sidebar/layout CSS transitions until the user explicitly toggles the sidebar */}
+      {!userToggledSidebar && (
+        <style>{`
+          [data-sidebar-locked="true"],
+          [data-sidebar-locked="true"] * {
+            transition-property: none !important;
+            transition-duration: 0ms !important;
+          }
+        `}</style>
+      )}
+
       {toast && (
         <div className="fixed top-5 right-5 z-50 bg-[#59B292] text-black font-semibold px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2 text-sm max-w-[90vw]">
           <CheckCircle className="w-5 h-5 shrink-0" />
@@ -202,12 +344,18 @@ export default function PublicPortfolio() {
       )}
 
       {/* MOBILE TOP BAR */}
-      <header className={`lg:hidden fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md flex items-center justify-between px-4 py-3 ${isDarkMode ? 'bg-black/80 border-[#222222]' : 'bg-white/80 border-gray-200'}`}>
+      <header
+        className={`lg:hidden fixed top-0 left-0 right-0 z-50 border-b backdrop-blur-md flex items-center justify-between px-4 py-3 ${
+          isDarkMode ? 'bg-black/80 border-[#222222]' : 'bg-white/80 border-gray-200'
+        }`}
+      >
         <div className="flex items-center gap-3 group cursor-pointer select-none">
           <div className="relative w-9 h-9 rounded-full overflow-hidden border border-gray-200 dark:border-[#333333] shadow-xs">
             <img
-              src="/path-to-your-image.jpg"
+              src="/TFVC0547.JPG?v=2"
               alt="Profile"
+              width={36}
+              height={36}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
             <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#59B292] border-2 border-white dark:border-[#121212]" />
@@ -222,15 +370,25 @@ export default function PublicPortfolio() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsDarkMode(!isDarkMode)}
-            className={`p-2.5 rounded-xl border transition flex items-center justify-center ${isDarkMode
-              ? 'border-[#222222] text-yellow-400 hover:bg-white/5'
-              : 'border-gray-200 text-gray-700 hover:bg-gray-100'
-              }`}
+            className={`p-2.5 rounded-xl border transition flex items-center justify-center ${
+              isDarkMode
+                ? 'border-[#222222] text-yellow-400 hover:bg-white/5'
+                : 'border-gray-200 text-gray-700 hover:bg-gray-100'
+            }`}
             title="Toggle Theme"
           >
-            {isDarkMode ? <Sun className="w-4 h-4 stroke-[1.5]" /> : <Moon className="w-4 h-4 stroke-[1.5]" />}
+            {isDarkMode ? (
+              <Sun className="w-4 h-4 stroke-[1.5]" />
+            ) : (
+              <Moon className="w-4 h-4 stroke-[1.5]" />
+            )}
           </button>
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className={`p-2 rounded-lg transition ${isDarkMode ? 'bg-[#222222] text-white' : 'bg-gray-200 text-black'}`}>
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className={`p-2 rounded-lg transition ${
+              isDarkMode ? 'bg-[#222222] text-white' : 'bg-gray-200 text-black'
+            }`}
+          >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
@@ -238,89 +396,145 @@ export default function PublicPortfolio() {
 
       {/* MOBILE DROPDOWN MENU */}
       {mobileMenuOpen && (
-        <div className={`lg:hidden fixed inset-x-0 top-14.25 z-40 border-b p-4 space-y-2 shadow-2xl ${isDarkMode ? 'bg-[#121212] border-[#222222]' : 'bg-gray-100 border-gray-200'}`}>
-          <a href="#about" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>About</a>
-          <a href="#projects" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Projects</a>
-          <a href="#skills" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Tech Stack</a>
-          <a href="#cv" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>CV Inspector</a>
-          <a href="#testimonials" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Testimonials</a>
-          <a href="#contact" onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Contact</a>
+        <div
+          className={`lg:hidden fixed inset-x-0 top-14.25 z-40 border-b p-4 space-y-2 shadow-2xl ${
+            isDarkMode ? 'bg-[#121212] border-[#222222]' : 'bg-gray-100 border-gray-200'
+          }`}
+        >
+          <a
+            href="#about"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
+              isDarkMode ? 'text-gray-300' : 'text-gray-700'
+            }`}
+          >
+            About
+          </a>
+          <a
+            href="#projects"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
+              isDarkMode ? 'text-gray-300' : 'text-gray-700'
+            }`}
+          >
+            Projects
+          </a>
+          <a
+            href="#skills"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
+              isDarkMode ? 'text-gray-300' : 'text-gray-700'
+            }`}
+          >
+            Tech Stack
+          </a>
+          <a
+            href="#cv"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
+              isDarkMode ? 'text-gray-300' : 'text-gray-700'
+            }`}
+          >
+            CV Inspector
+          </a>
+          <a
+            href="#testimonials"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
+              isDarkMode ? 'text-gray-300' : 'text-gray-700'
+            }`}
+          >
+            Testimonials
+          </a>
+          <a
+            href="#contact"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${
+              isDarkMode ? 'text-gray-300' : 'text-gray-700'
+            }`}
+          >
+            Contact
+          </a>
         </div>
       )}
 
-      {/* FLOATING PUBLIC SIDEBAR */}
-      <div className="hidden lg:block fixed left-4 top-4 z-40">
-        <PublicSidebar
-          sidebarCollapsed={sidebarCollapsed}
-          setSidebarCollapsed={setSidebarCollapsed}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          isDarkMode={isDarkMode}
-          setIsDarkMode={setIsDarkMode}
-        />
-      </div>
+      {/* FLOATING PUBLIC SIDEBAR (rendered once preferences are synced so it never snaps from open to closed) */}
+      {prefsLoaded && (
+        <div
+          data-sidebar-locked={!userToggledSidebar ? 'true' : 'false'}
+          className="hidden lg:block fixed left-4 top-4 z-40"
+        >
+          <PublicSidebar
+            sidebarCollapsed={sidebarCollapsed}
+            setSidebarCollapsed={handleToggleSidebar}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            isDarkMode={isDarkMode}
+            setIsDarkMode={setIsDarkMode}
+          />
+        </div>
+      )}
 
       {/* MAIN CONTAINER */}
-      <main className="min-h-screen overflow-y-auto p-4 sm:p-8 pt-20 lg:pt-8 pl-6 lg:pl-28 flex justify-center">
-        <div className="w-full max-w-5xl space-y-16 sm:space-y-20">
+      <main
+        data-sidebar-locked={!userToggledSidebar ? 'true' : 'false'}
+        className={`min-h-screen overflow-y-auto p-4 sm:p-8 pt-20 lg:pt-8 pl-6 flex justify-center ${
+          userToggledSidebar ? 'transition-[padding] duration-300 ease-out' : ''
+        } ${sidebarCollapsed ? 'lg:pl-24' : 'lg:pl-72'}`}
+      >
+        {!isReady ? (
+          <PortfolioLoadingState isDarkMode={isDarkMode} />
+        ) : (
+          <div className="w-full max-w-5xl space-y-16 sm:space-y-20">
+            <HeroSection
+              cvData={cvData}
+              copyEmailToClipboard={copyEmailToClipboard}
+              isDarkMode={isDarkMode}
+            />
 
-          <HeroSection
-            cvData={cvData}
-            copyEmailToClipboard={copyEmailToClipboard}
-            isDarkMode={isDarkMode}
-          />
+            <ProjectsSection projects={projects} isDarkMode={isDarkMode} />
 
-          <ProjectsSection
-            projects={projects}
-            isDarkMode={isDarkMode}
-          />
+            <SkillsSection skills={skills} isDarkMode={isDarkMode} />
 
-          <SkillsSection
-            skills={skills}
-            isDarkMode={isDarkMode}
-          />
+            <CVSection cvData={cvData} isDarkMode={isDarkMode} />
 
-          <CVSection
-            cvData={cvData}
-            isDarkMode={isDarkMode}
-          />
+            <TestimonialsSection
+              testimonials={testimonials}
+              newName={newName}
+              setNewName={setNewName}
+              newRole={newRole}
+              setNewRole={setNewRole}
+              newMessage={newMessage}
+              setNewMessage={setNewMessage}
+              newRating={newRating}
+              setNewRating={setNewRating}
+              hoverRating={hoverRating}
+              setHoverRating={setHoverRating}
+              handleAddTestimonial={handleAddTestimonial}
+              isDarkMode={isDarkMode}
+            />
 
-          <TestimonialsSection
-            testimonials={testimonials}
-            newName={newName}
-            setNewName={setNewName}
-            newRole={newRole}
-            setNewRole={setNewRole}
-            newMessage={newMessage}
-            setNewMessage={setNewMessage}
-            newRating={newRating}
-            setNewRating={setNewRating}
-            hoverRating={hoverRating}
-            setHoverRating={setHoverRating}
-            handleAddTestimonial={handleAddTestimonial}
-            isDarkMode={isDarkMode}
-          />
+            <ContactSection isDarkMode={isDarkMode} showToast={showToast} />
 
-          <ContactSection
-            isDarkMode={isDarkMode}
-            showToast={showToast}
-          />
-
-          <footer className={`py-8 border-t text-center text-xs ${isDarkMode ? 'border-[#222222] text-gray-500' : 'border-gray-200 text-gray-500'}`}>
-            <p
-              className="cursor-pointer select-none hover:opacity-80"
-              onClick={(e) => {
-                if (e.detail === 3) {
-                  router.push('/admin');
-                }
-              }}
-              title="Triple-click here to access Admin Studio"
+            <footer
+              className={`py-8 border-t text-center text-xs ${
+                isDarkMode ? 'border-[#222222] text-gray-500' : 'border-gray-200 text-gray-500'
+              }`}
             >
-              © {currentYear} {cvData.fullName}. All rights reserved.
-            </p>
-          </footer>
-
-        </div>
+              <p
+                className="cursor-pointer select-none hover:opacity-80"
+                onClick={(e) => {
+                  if (e.detail === 3) {
+                    router.push('/admin');
+                  }
+                }}
+                title="Triple-click here to access Admin Studio"
+              >
+                © {currentYear} {cvData.fullName}. All rights reserved.
+              </p>
+            </footer>
+          </div>
+        )}
       </main>
     </div>
   );

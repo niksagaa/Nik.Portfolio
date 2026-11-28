@@ -66,7 +66,7 @@ export default function PublicSidebar({
           )}
         </div>
 
-        {/* Navigation List Container with Elevator */}
+        {/* Navigation List*/}
         <div className="relative">
           {activeIndex !== -1 && (
             <div

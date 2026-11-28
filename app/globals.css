@@ -1,17 +1,35 @@
 @import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css");
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: #ffffff;
+    color: #000000;
   }
 
-  *,
-  ::before,
-  ::after {
-    transition-property: background-color, border-color, color, fill, stroke, transform, width, height, opacity, box-shadow, filter, backdrop-filter;
+  html.dark,
+  html[data-theme="dark"] {
+    background-color: #000000;
+    color: #ffffff;
+  }
+
+  body {
+    background-color: inherit;
+    color: inherit;
+    margin: 0;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow;
     transition-timing-function: cubic-bezier(0.19, 1, 0.22, 1);
-    transition-duration: 400ms;
+    transition-duration: 200ms;
   }
 }
 
@@ -27,7 +45,7 @@
 ::-webkit-scrollbar-thumb {
   background: rgba(89, 178, 146, 0.3);
   border-radius: 9999px;
-  transition: background 300ms ease;
+  transition: background 200ms ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
