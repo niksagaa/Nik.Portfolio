@@ -36,31 +36,85 @@ const DEFAULT_CV_DATA: CVData = {
 function PortfolioLoadingState({ isDarkMode }: { isDarkMode: boolean }) {
   const skeletonSurface = isDarkMode ? 'bg-[#141414]' : 'bg-neutral-100';
   const skeletonBorder = isDarkMode ? 'border-[#242424]' : 'border-neutral-200';
+  const skeletonBar = isDarkMode ? 'bg-[#222222]' : 'bg-neutral-200';
+  const skeletonSubBar = isDarkMode ? 'bg-[#1e1e1e]' : 'bg-neutral-200/80';
 
   return (
-    <div className="w-full max-w-5xl space-y-12 py-4 animate-pulse">
-      <div className={`p-6 sm:p-8 rounded-2xl border ${skeletonSurface} ${skeletonBorder} space-y-4`}>
-        <div className="h-4 w-32 rounded bg-[#59B292]/25" />
-        <div className={`h-8 w-64 sm:w-80 rounded-lg ${isDarkMode ? 'bg-[#222222]' : 'bg-neutral-200'}`} />
-        <div className={`h-4 w-full max-w-2xl rounded ${isDarkMode ? 'bg-[#1e1e1e]' : 'bg-neutral-200'}`} />
-        <div className={`h-4 w-4/5 max-w-xl rounded ${isDarkMode ? 'bg-[#1e1e1e]' : 'bg-neutral-200'}`} />
-        <div className="flex gap-3 pt-2">
-          <div className="h-10 w-32 rounded-xl bg-[#59B292]/25" />
-          <div className={`h-10 w-28 rounded-xl ${isDarkMode ? 'bg-[#222222]' : 'bg-neutral-200'}`} />
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading portfolio content"
+      className="w-full max-w-5xl min-w-0 space-y-8 sm:space-y-12 py-2 sm:py-4 animate-pulse"
+    >
+      {/* Hero Skeleton */}
+      <div
+        className={`p-4 sm:p-6 md:p-8 rounded-2xl border ${skeletonSurface} ${skeletonBorder} space-y-3 sm:space-y-4`}
+      >
+        <div className="h-3.5 sm:h-4 w-28 sm:w-36 rounded bg-[#59B292]/25" />
+        <div className={`h-7 sm:h-8 w-3/4 max-w-xs sm:max-w-sm rounded-lg ${skeletonBar}`} />
+        <div className="space-y-2 pt-1">
+          <div className={`h-3.5 sm:h-4 w-full max-w-2xl rounded ${skeletonSubBar}`} />
+          <div className={`h-3.5 sm:h-4 w-11/12 sm:w-4/5 max-w-xl rounded ${skeletonSubBar}`} />
+        </div>
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3 pt-2">
+          <div className="h-10 w-full sm:w-32 rounded-xl bg-[#59B292]/25" />
+          <div className={`h-10 w-full sm:w-28 rounded-xl ${skeletonBar}`} />
         </div>
       </div>
 
-      <div className="space-y-4">
-        <div className={`h-6 w-44 rounded-md ${isDarkMode ? 'bg-[#222222]' : 'bg-neutral-200'}`} />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className={`h-52 rounded-2xl border ${skeletonSurface} ${skeletonBorder}`} />
-          <div className={`h-52 rounded-2xl border ${skeletonSurface} ${skeletonBorder}`} />
+      {/* Projects Skeleton */}
+      <div className="space-y-3 sm:space-y-4">
+        <div className={`h-5 sm:h-6 w-36 sm:w-44 rounded-md ${skeletonBar}`} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+          <div
+            className={`h-44 sm:h-52 rounded-2xl border ${skeletonSurface} ${skeletonBorder} p-4 sm:p-5 flex flex-col justify-between`}
+          >
+            <div className="space-y-2.5">
+              <div className={`h-4 w-2/3 rounded ${skeletonBar}`} />
+              <div className={`h-3 w-full rounded ${skeletonSubBar}`} />
+              <div className={`h-3 w-4/5 rounded ${skeletonSubBar}`} />
+            </div>
+            <div className="flex gap-2">
+              <div className="h-6 w-14 rounded-full bg-[#59B292]/20" />
+              <div className={`h-6 w-16 rounded-full ${skeletonSubBar}`} />
+            </div>
+          </div>
+
+          <div
+            className={`h-44 sm:h-52 rounded-2xl border ${skeletonSurface} ${skeletonBorder} p-4 sm:p-5 flex flex-col justify-between`}
+          >
+            <div className="space-y-2.5">
+              <div className={`h-4 w-3/5 rounded ${skeletonBar}`} />
+              <div className={`h-3 w-full rounded ${skeletonSubBar}`} />
+              <div className={`h-3 w-3/4 rounded ${skeletonSubBar}`} />
+            </div>
+            <div className="flex gap-2">
+              <div className="h-6 w-14 rounded-full bg-[#59B292]/20" />
+              <div className={`h-6 w-16 rounded-full ${skeletonSubBar}`} />
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className={`h-40 rounded-2xl border ${skeletonSurface} ${skeletonBorder}`} />
-        <div className={`h-40 rounded-2xl border ${skeletonSurface} ${skeletonBorder}`} />
+      {/* Secondary Grid Skeleton */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+        <div
+          className={`h-36 sm:h-40 rounded-2xl border ${skeletonSurface} ${skeletonBorder} p-4 sm:p-5 space-y-3`}
+        >
+          <div className={`h-4 w-1/3 rounded ${skeletonBar}`} />
+          <div className="flex flex-wrap gap-2 pt-1">
+            <div className={`h-7 w-16 rounded-lg ${skeletonSubBar}`} />
+            <div className={`h-7 w-20 rounded-lg ${skeletonSubBar}`} />
+            <div className={`h-7 w-14 rounded-lg ${skeletonSubBar}`} />
+          </div>
+        </div>
+        <div
+          className={`h-36 sm:h-40 rounded-2xl border ${skeletonSurface} ${skeletonBorder} p-4 sm:p-5 space-y-3`}
+        >
+          <div className={`h-4 w-2/5 rounded ${skeletonBar}`} />
+          <div className={`h-3 w-full rounded ${skeletonSubBar}`} />
+          <div className={`h-3 w-5/6 rounded ${skeletonSubBar}`} />
+        </div>
       </div>
     </div>
   );
@@ -210,7 +264,7 @@ export default function PublicPortfolio() {
           try {
             window.localStorage.setItem('app_skills', JSON.stringify(fetchedSkills));
           } catch {
-            
+
           }
         }
 
@@ -458,11 +512,7 @@ export default function PublicPortfolio() {
       )}
 
       {/* MAIN CONTAINER */}
-      <main
-        data-sidebar-locked={!userToggledSidebar ? 'true' : 'false'}
-        className={`min-h-screen overflow-y-auto p-4 sm:p-8 pt-20 lg:pt-8 pl-6 flex justify-center ${userToggledSidebar ? 'transition-[padding] duration-300 ease-out' : ''
-          } ${sidebarCollapsed ? 'lg:pl-24' : 'lg:pl-72'}`}
-      >
+      <main className="min-h-screen overflow-y-auto p-4 sm:p-8 pt-20 lg:pt-8 flex justify-center">
         {!isReady ? (
           <PortfolioLoadingState isDarkMode={isDarkMode} />
         ) : (
