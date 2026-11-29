@@ -404,7 +404,6 @@ export default function PublicPortfolio() {
               height={36}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
-            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#59B292] border-2 border-white dark:border-[#121212]" />
           </div>
 
           <div className="flex flex-col">
