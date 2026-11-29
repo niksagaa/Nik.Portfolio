@@ -3,7 +3,7 @@ import React from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Dominic Saga | Full-Stack Web Developer Portfolio',
+  title: 'Dominic Saga | Jr Web Developer',
   description:
     'Production-ready web applications, UI/UX systems, and developer portfolio built with Next.js, TypeScript, and Tailwind CSS.',
   keywords: [
@@ -54,12 +54,6 @@ export const metadata: Metadata = {
     ],
     locale: 'en_US',
     type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Dominic Saga | Frontend & Full-Stack Web Developer',
-    description: 'Explore my featured projects, technical skills, and professional portfolio.',
-    images: ['https://yourportfolio.com/og-banner.png'],
   },
 };
 
