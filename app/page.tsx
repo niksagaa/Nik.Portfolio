@@ -21,7 +21,7 @@ import {
 import { addNewcomment, getApprovedComments } from '@/services/publicdata/testimonials';
 
 const DEFAULT_CV_DATA: CVData = {
-  fullName: 'Dominic M. Saga',
+  fullName: 'Dominic Saga',
   title: 'Jr Website Developer',
   email: '',
   phone: '',
