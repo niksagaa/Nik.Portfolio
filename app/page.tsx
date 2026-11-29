@@ -474,7 +474,7 @@ export default function PublicPortfolio() {
             className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition ${isDarkMode ? 'text-gray-300' : 'text-gray-700'
               }`}
           >
-            CV Inspector
+            Interactive Resume
           </a>
           <a
             href="#testimonials"
