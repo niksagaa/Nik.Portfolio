@@ -25,6 +25,12 @@ interface StoredCVDocument {
 }
 
 const BUCKET_NAME = 'documents';
+const CV_FOLDER = 'cv-files';
+
+function formatDisplayFileName(rawName: string): string {
+    const withoutTimestamp = rawName.replace(/^\d+[_-]/, '');
+    return withoutTimestamp.replace(/_/g, ' ') || rawName;
+}
 
 export default function CVSection({ cvData, isDarkMode }: CVSectionProps) {
     const [uploadedDoc, setUploadedDoc] = useState<StoredCVDocument | null>(null);
@@ -38,17 +44,67 @@ export default function CVSection({ cvData, isDarkMode }: CVSectionProps) {
     const canvasContainerRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
-        try {
-            const saved = window.localStorage.getItem('app_cv_document');
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                if (parsed?.path) {
-                    setUploadedDoc(parsed);
-                }
-            }
-        } catch {
+        let active = true;
 
+        async function resolveDocument() {
+            try {
+                const saved = window.localStorage.getItem('app_cv_document');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed?.path) {
+                        if (active) setUploadedDoc(parsed);
+                        return;
+                    }
+                }
+            } catch {
+                // Ignore storage read errors
+            }
+
+            try {
+                const supabase = createClient();
+                const { data: files, error } = await supabase.storage
+                    .from(BUCKET_NAME)
+                    .list(CV_FOLDER, {
+                        limit: 20,
+                        sortBy: { column: 'created_at', order: 'desc' },
+                    });
+
+                if (error || !files || !active) return;
+
+                const validDocs = files.filter((item) => {
+                    const lower = item.name.toLowerCase();
+                    return (
+                        item.name &&
+                        !item.name.startsWith('.') &&
+                        (lower.endsWith('.pdf') || lower.endsWith('.docx'))
+                    );
+                });
+
+                if (validDocs.length === 0) return;
+
+                const latest = [...validDocs].sort((a, b) => {
+                    const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+                    const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+                    if (timeB !== timeA) return timeB - timeA;
+                    return b.name.localeCompare(a.name);
+                })[0];
+
+                if (active && latest) {
+                    setUploadedDoc({
+                        path: `${CV_FOLDER}/${latest.name}`,
+                        fileName: formatDisplayFileName(latest.name),
+                    });
+                }
+            } catch {
+                // Ignore bucket list errors
+            }
         }
+
+        resolveDocument();
+
+        return () => {
+            active = false;
+        };
     }, []);
 
     const rawFileName =
